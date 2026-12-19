@@ -1,3 +1,12 @@
+> **Fork note:** This fork was created by OpenHands on behalf of
+> [@poetsandalmaker](https://github.com/poetsandalmaker) to test a fix for the
+> ATOTO A5LTYB7T startup crash reported in
+> [issue #16](https://github.com/edman01/radio-plus-open/issues/16). The fix is
+> on the [`fix/atoto-a5l-startup`](https://github.com/poetsandalmaker/radio-plus-open/tree/fix/atoto-a5l-startup)
+> branch. It adopts an already-playing factory FM source instead of sending
+> another playback request and media-key marker. If it keeps working for a few
+> days, the change will be proposed to the upstream `main` branch.
+
 # Radio+
 
 Radio+ is a free, open-source FM/AM radio app for Android head units, built with the community. It uses your head unit’s built-in tuner, so you can listen without an internet connection.
