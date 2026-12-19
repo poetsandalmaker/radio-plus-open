@@ -124,6 +124,11 @@ name, the station or signal is the limit. `RDS_EVENT` in the support log
 records that a PS or RT string arrived and for which frequency, without
 recording the text.
 
+Switch to AM1 (530–1710 kHz, 10 kHz steps), tune a strong AM station and check
+that the frequency and audio follow. If the screen does not update, export the
+support log; a `READBACK_REJECTED` line records the raw band and frequency the
+service reported.
+
 ## DUDUOS FM checks
 
 For the [reported DUDUOS unit](https://www.reddit.com/r/Androidheadunits/comments/1ykti9c/comment/19u7lx2xexty9/),

@@ -877,10 +877,13 @@ public final class MainActivity extends Activity implements
         if (currentState == null) {
             return;
         }
-        boolean fm = currentState.band < 3;
-        int step = fm ? FrequencyRules.FM_STEP : FrequencyRules.AM_STEP;
-        int minimum = fm ? FrequencyRules.FM_MIN : FrequencyRules.AM_MIN;
-        int maximum = fm ? FrequencyRules.FM_MAX : FrequencyRules.AM_MAX;
+        boolean fm = FrequencyRules.isFm(currentState.band);
+        int amStep = FrequencyRules.amStepFor(currentState.frequency, preferredAmStep());
+        int step = fm ? FrequencyRules.FM_STEP : amStep;
+        int minimum = fm ? FrequencyRules.FM_MIN
+                : amStep == FrequencyRules.AM_STEP_10 ? FrequencyRules.AM_MIN_10 : FrequencyRules.AM_MIN;
+        int maximum = fm ? FrequencyRules.FM_MAX
+                : amStep == FrequencyRules.AM_STEP_10 ? FrequencyRules.AM_MAX_10 : FrequencyRules.AM_MAX;
         int next = currentState.frequency + (higher ? step : -step);
         if (next > maximum) {
             next = minimum;
@@ -2130,15 +2133,28 @@ public final class MainActivity extends Activity implements
             }
             currentFrequency = currentState != null && currentState.band == band
                     ? currentState.frequency
-                    : (fm ? 101_700 : 999);
+                    : (fm ? 101_700 : defaultAmFrequency());
         }
-        int next = FrequencyRules.stepFrom(band, currentFrequency, direction);
+        int next = FrequencyRules.stepFrom(
+                band,
+                currentFrequency,
+                direction,
+                FrequencyRules.amStepFor(currentFrequency, preferredAmStep())
+        );
         input.setText(fm
                 ? FavoriteStation.formatFmFrequency(next)
                 : String.valueOf(next));
         input.setSelection(input.length());
         input.setError(null);
         return next;
+    }
+
+    private int preferredAmStep() {
+        return FrequencyRules.amStep();
+    }
+
+    private int defaultAmFrequency() {
+        return preferredAmStep() == FrequencyRules.AM_STEP_10 ? 1_000 : 999;
     }
 
     private Integer parseManualFrequency(EditText input, int band) {
@@ -2780,11 +2796,19 @@ public final class MainActivity extends Activity implements
                             "Anna FM-taajuus väliltä 87.5–108.0, esimerkiksi 101.7",
                             "Enter an FM frequency between 87.5 and 108.0, for example 101.7"
                     )
-                    : tr(
-                            "Anna AM-taajuus väliltä 522–1620 kHz",
-                            "Enter an AM frequency between 522 and 1620 kHz"
-                    ));
+                    : amRangeHint());
         }
+    }
+
+    private String amRangeHint() {
+        String hint = tr(
+                "Anna AM-taajuus väliltä 522–1620 kHz",
+                "Enter an AM frequency between 522 and 1620 kHz"
+        );
+        if (preferredAmStep() == FrequencyRules.AM_STEP_10) {
+            hint = hint.replace("522", "530").replace("1620", "1710");
+        }
+        return hint;
     }
 
     private void hideKeyboard() {

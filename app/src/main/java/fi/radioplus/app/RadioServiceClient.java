@@ -131,6 +131,8 @@ final class RadioServiceClient {
     private boolean shouldBeBound;
     private int cachedMetadataBand = -1;
     private int cachedMetadataFrequency = -1;
+    private int lastRejectedBand = Integer.MIN_VALUE;
+    private int lastRejectedFrequency = Integer.MIN_VALUE;
     private String cachedRdsName = "";
     private String cachedRadioText = "";
     private String cachedProgramType = "";
@@ -247,6 +249,9 @@ final class RadioServiceClient {
 
     private void bindRecognizedRadio(RadioApiFactory.Detection detection) {
         boundDetection = detection;
+        FrequencyRules.setAmStep(FrequencyRules.preferredAmStep(detection.isAtotoA5L()));
+        lastRejectedBand = Integer.MIN_VALUE;
+        lastRejectedFrequency = Integer.MIN_VALUE;
         metadataReader = detection.readerForBinding(metadataReader);
         Intent intent = RadioBackendContract.serviceIntent(detection.profile);
         try {
@@ -838,7 +843,14 @@ final class RadioServiceClient {
                     : nwdFrequency == null ? current.getCurrentBand() : nwdFrequency.band();
             int frequency = reglink != null ? reglink.khz : stationSnapshot != null ? stationSnapshot.frequency
                     : nwdFrequency == null ? current.getCurrentFreq() : nwdFrequency.khz;
+            FrequencyRules.observeAmFrequency(band, frequency);
             if (!FrequencyRules.isValidReadback(band, frequency, current instanceof SyuRadioApi)) {
+                if (frequency > 0
+                        && (band != lastRejectedBand || frequency != lastRejectedFrequency)) {
+                    lastRejectedBand = band;
+                    lastRejectedFrequency = frequency;
+                    SupportTestLog.event(SupportTestLog.Event.READBACK_REJECTED, band, frequency);
+                }
                 return;
             }
             if (isCurrentPoll(current, generation)) RadioPlaybackService.observeVisibleFrequency(current, band, frequency);
@@ -1030,7 +1042,9 @@ final class RadioServiceClient {
             // appear repeatedly and must not become fake stations.
             int paddingFrequency = FrequencyRules.isFm(band)
                     ? FrequencyRules.FM_MIN
-                    : FrequencyRules.AM_MIN;
+                    : FrequencyRules.amStep() == FrequencyRules.AM_STEP_10
+                            ? FrequencyRules.AM_MIN_10
+                            : FrequencyRules.AM_MIN;
             if (entry.getKey() != paddingFrequency || entry.getValue() == 1) {
                 clean.add(entry.getKey());
             }

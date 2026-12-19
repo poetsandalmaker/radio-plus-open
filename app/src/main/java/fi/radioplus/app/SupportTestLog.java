@@ -21,7 +21,8 @@ final class SupportTestLog {
         HCN_POLL_BEGIN, HCN_INFO_BEGIN, HCN_INFO_END, HCN_STATE_READY, HCN_UI_BEGIN, HCN_UI_DONE,
         JUNSUN_PLAY_BEGIN, JUNSUN_PLAY_END, JUNSUN_KEYS_BEGIN, JUNSUN_KEYS_END,
         ATOTO_KEYS_START, ATOTO_KEYS_END, ATOTO_FM_RETAINED, ATOTO_FM_ADOPTED, ATOTO_PLAY_BEGIN, ATOTO_PLAY_END, ATOTO_UI_READY, ATOTO_UI_5S, ATOTO_UI_PAUSED, RDS_EVENT,
-        HCN_UI_TILE, HCN_LIST_SLOTS, HCN_FEATURES, HCN_SCAN_STOP, LOGO_IMPORT, STATION_RENAME, STATION_SELECT, SYU_TYPE, SYU_READY, SYU_UNCONFIRMED, SYU_HOST, SYU_TEXT, SYU_ROUTE, SYU_FOCUS, SYU_TUNER, SYU_FACTORY_OPEN }
+        HCN_UI_TILE, HCN_LIST_SLOTS, HCN_FEATURES, HCN_SCAN_STOP, LOGO_IMPORT, STATION_RENAME, STATION_SELECT, SYU_TYPE, SYU_READY, SYU_UNCONFIRMED, SYU_HOST, SYU_TEXT, SYU_ROUTE, SYU_FOCUS, SYU_TUNER, SYU_FACTORY_OPEN,
+        READBACK_REJECTED }
     enum Problem {
         STOCK_APK_UNKNOWN("The installed stock APK is not recognized. Send the stock radio/services APKs from this same firmware; do not replace them."),
         STOCK_COMBINATION("The three Reglink APKs do not match an inspected set. Send all three installed APKs from the same unit."),
@@ -212,6 +213,7 @@ final class SupportTestLog {
                 + " code=" + BuildConfig.VERSION_CODE + "\n"
                 + "No device identifiers, names, location, user text, logos, URIs or Android logcat.\n"
                 + "TUNE_REQUEST/CONFIRMED: a=band, b=kHz. SOURCE: a=accepted stock route, b=global mute.\n"
+                + "READBACK_REJECTED: a=band, b=frequency reported by the service but rejected by Radio+; raw units. Not a tuning confirmation.\n"
                 + "HCN_FEATURES: a bit mask 1=presets, 2=frequency, 4=station name, 8=RadioText, 16=listener. "
                 + "SYU_FACTORY_OPEN a=FM bank, b=kHz requested in the factory app. Not a tuning confirmation.\n"
                 + "UI_1S/5S: main thread ran a scheduled check. LATE: still pending 1.5 s later. "

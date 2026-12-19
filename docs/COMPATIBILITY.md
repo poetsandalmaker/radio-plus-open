@@ -155,8 +155,12 @@ has no mute getter, so this is the only safe way to avoid displacing the analog
 route and queueing the vendor command twice. The 25-call interface exposes RDS
 only for the tuned station, so station names can take a few seconds and scan
 results remain frequency-only until a station is selected.
+The A5L AM1 bank tunes 530–1710 kHz in 10 kHz steps. The A5L test build accepts
+both the European 9 kHz and the North American 10 kHz AM grids. AM audio and
+readback are still unverified on hardware.
+
 [In-car checks](TESTING.md#atoto-a5l-checks) are still needed to confirm whether
-Radio+ stays open and plays FM on this unit.
+Radio+ stays open and plays FM and AM on this unit.
 
 ### DUDUOS 7862
 

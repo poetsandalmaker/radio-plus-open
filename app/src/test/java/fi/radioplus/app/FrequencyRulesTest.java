@@ -33,6 +33,62 @@ public final class FrequencyRulesTest {
     }
 
     @Test
+    public void northAmericanAmUsesTheTenKilohertzGrid() {
+        assertTrue(FrequencyRules.isValid(3, 530, FrequencyRules.AM_STEP_10));
+        assertTrue(FrequencyRules.isValid(3, 540, FrequencyRules.AM_STEP_10));
+        assertTrue(FrequencyRules.isValid(3, 1_710, FrequencyRules.AM_STEP_10));
+        assertTrue(FrequencyRules.isValid(4, 530, FrequencyRules.AM_STEP_10));
+        assertFalse(FrequencyRules.isValid(3, 535, FrequencyRules.AM_STEP_10));
+        assertFalse(FrequencyRules.isValid(3, 1_720, FrequencyRules.AM_STEP_10));
+    }
+
+    @Test
+    public void amStepFollowsTheCurrentGridAndBackendFallback() {
+        assertEquals(FrequencyRules.AM_STEP_10, FrequencyRules.amStepFor(530, FrequencyRules.AM_STEP));
+        assertEquals(FrequencyRules.AM_STEP, FrequencyRules.amStepFor(531, FrequencyRules.AM_STEP_10));
+        assertEquals(FrequencyRules.AM_STEP_10, FrequencyRules.amStepFor(990, FrequencyRules.AM_STEP_10));
+        assertEquals(FrequencyRules.AM_STEP, FrequencyRules.amStepFor(990, FrequencyRules.AM_STEP));
+        assertEquals(FrequencyRules.AM_STEP_10, FrequencyRules.preferredAmStep(true));
+        assertEquals(FrequencyRules.AM_STEP, FrequencyRules.preferredAmStep(false));
+    }
+
+    @Test
+    public void stepsTenKilohertzAmAndWrapsTheNorthAmericanBounds() {
+        assertEquals(540, FrequencyRules.stepFrom(3, 530, 1, FrequencyRules.AM_STEP_10));
+        assertEquals(530, FrequencyRules.stepFrom(3, 540, -1, FrequencyRules.AM_STEP_10));
+        assertEquals(FrequencyRules.AM_MIN_10,
+                FrequencyRules.stepFrom(3, 1_710, 1, FrequencyRules.AM_STEP_10));
+        assertEquals(FrequencyRules.AM_MAX_10,
+                FrequencyRules.stepFrom(3, 530, -1, FrequencyRules.AM_STEP_10));
+    }
+
+    @Test
+    public void observedStockFrequencySelectsTheRegionalAmGrid() {
+        FrequencyRules.setAmStep(FrequencyRules.AM_STEP);
+        try {
+            FrequencyRules.observeAmFrequency(3, 1_000);
+            assertEquals(FrequencyRules.AM_STEP_10, FrequencyRules.amStep());
+            FrequencyRules.observeAmFrequency(3, 999);
+            assertEquals(FrequencyRules.AM_STEP, FrequencyRules.amStep());
+        } finally {
+            FrequencyRules.setAmStep(FrequencyRules.AM_STEP);
+        }
+    }
+
+    @Test
+    public void tenKilohertzAmPresetsUseTheNorthAmericanPadding() {
+        FrequencyRules.setAmStep(FrequencyRules.AM_STEP_10);
+        try {
+            assertArrayEquals(
+                    new int[]{1_000},
+                    RadioServiceClient.sanitizePresets(3, new int[]{530, 530, 1_000})
+            );
+        } finally {
+            FrequencyRules.setAmStep(FrequencyRules.AM_STEP);
+        }
+    }
+
+    @Test
     public void invalidBandsAndFrequenciesAreRejected() {
         assertFalse(FrequencyRules.isValid(-1, 101_700));
         assertFalse(FrequencyRules.isValid(4, 101_700));
