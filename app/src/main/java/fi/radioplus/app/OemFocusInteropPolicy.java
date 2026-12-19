@@ -18,6 +18,27 @@ final class OemFocusInteropPolicy {
                 && !focusReleasedByRadioPlus;
     }
 
+    static boolean shouldAdoptAtotoExistingFm(
+            boolean atotoA5l,
+            boolean sourceKnown,
+            boolean hcnOwnsSource,
+            boolean muteKnown,
+            boolean muted
+    ) {
+        // The A5L framework has no mute getter, so the generic adoption rule
+        // can never match. Its factory radio already owns the source while
+        // Radio+ opens; adopting avoids another requestPlayAudio and the
+        // media-key marker that can displace the analog route.
+        return atotoA5l && sourceKnown && hcnOwnsSource && !(muteKnown && muted);
+    }
+
+    static boolean shouldPulseRoutingKeys(boolean atotoA5l) {
+        // The A5L queues transaction 25 on the factory service handler. A
+        // USAGE_MEDIA marker can move the source away from FM and the restore
+        // then queues a second requestPlayAudio. Leave key routing to the ROM.
+        return !atotoA5l;
+    }
+
     static boolean shouldRequestFocus(
             boolean firstRouteRequestSinceBinding,
             boolean explicitlyReleasedByRadioPlus,

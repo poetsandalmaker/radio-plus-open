@@ -94,4 +94,25 @@ public final class OemFocusInteropPolicyTest {
         assertFalse(OemFocusInteropPolicy.shouldRequestRoute(true, false));
         assertTrue(OemFocusInteropPolicy.shouldRequestRoute(true, true));
     }
+
+    @Test
+    public void atotoAdoptsAnExistingFmSourceWithoutKnowingMute() {
+        for (int flags = 0; flags < 32; flags++) {
+            boolean atoto = (flags & 1) != 0;
+            boolean sourceKnown = (flags & 2) != 0;
+            boolean hcnOwnsSource = (flags & 4) != 0;
+            boolean muteKnown = (flags & 8) != 0;
+            boolean muted = (flags & 16) != 0;
+            boolean expected = atoto && sourceKnown && hcnOwnsSource && !(muteKnown && muted);
+            assertEquals("adoption flags=" + Integer.toBinaryString(flags), expected,
+                    OemFocusInteropPolicy.shouldAdoptAtotoExistingFm(
+                            atoto, sourceKnown, hcnOwnsSource, muteKnown, muted));
+        }
+    }
+
+    @Test
+    public void atotoKeepsTheMediaKeyMarkerOff() {
+        assertFalse(OemFocusInteropPolicy.shouldPulseRoutingKeys(true));
+        assertTrue(OemFocusInteropPolicy.shouldPulseRoutingKeys(false));
+    }
 }

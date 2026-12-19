@@ -149,6 +149,10 @@ interface. Other A5L firmware versions may use a different radio service.
 
 Beta 16 changes how Radio+ starts playback and receives RDS updates after the
 [A5LTYB7T startup report](https://github.com/edman01/radio-plus-open/issues/16).
+The current build also adopts an already-playing factory FM source on the A5L
+without sending another `requestPlayAudio` or a media-key audio marker. The A5L
+has no mute getter, so this is the only safe way to avoid displacing the analog
+route and queueing the vendor command twice.
 [In-car checks](TESTING.md#atoto-a5l-checks) are still needed to confirm whether
 Radio+ stays open and plays FM on this unit.
 

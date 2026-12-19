@@ -20,7 +20,7 @@ final class SupportTestLog {
         UI_CREATE, UI_RESUME, UI_PAUSE, UI_STOP, UI_DESTROY, UI_1S, UI_5S, UI_1S_LATE, UI_5S_LATE,
         HCN_POLL_BEGIN, HCN_INFO_BEGIN, HCN_INFO_END, HCN_STATE_READY, HCN_UI_BEGIN, HCN_UI_DONE,
         JUNSUN_PLAY_BEGIN, JUNSUN_PLAY_END, JUNSUN_KEYS_BEGIN, JUNSUN_KEYS_END,
-        ATOTO_KEYS_START, ATOTO_KEYS_END, ATOTO_FM_RETAINED, ATOTO_UI_READY, ATOTO_UI_5S, ATOTO_UI_PAUSED,
+        ATOTO_KEYS_START, ATOTO_KEYS_END, ATOTO_FM_RETAINED, ATOTO_FM_ADOPTED, ATOTO_PLAY_BEGIN, ATOTO_PLAY_END, ATOTO_UI_READY, ATOTO_UI_5S, ATOTO_UI_PAUSED,
         HCN_UI_TILE, HCN_LIST_SLOTS, HCN_FEATURES, HCN_SCAN_STOP, LOGO_IMPORT, STATION_RENAME, STATION_SELECT, SYU_TYPE, SYU_READY, SYU_UNCONFIRMED, SYU_HOST, SYU_TEXT, SYU_ROUTE, SYU_FOCUS, SYU_TUNER, SYU_FACTORY_OPEN }
     enum Problem {
         STOCK_APK_UNKNOWN("The installed stock APK is not recognized. Send the stock radio/services APKs from this same firmware; do not replace them."),
@@ -75,6 +75,15 @@ final class SupportTestLog {
         // A crash can stop the VM before the writer has drained its queue.
         log.lastEvent = event;
         WRITER.execute(() -> log.append(event, a, b));
+    }
+
+    // Low-frequency startup milestones that must survive a native crash or a
+    // force-stop before the asynchronous writer drains its queue.
+    static void eventSync(Event event, int a, int b) {
+        SupportTestLog log = instance;
+        if (log == null) return;
+        log.lastEvent = event;
+        log.append(event, a, b);
     }
 
     static void audio(String change) {
@@ -165,6 +174,9 @@ final class SupportTestLog {
             found = true;
             result.append("- The first HCN metadata read has no recorded return. Include what stayed visible and whether FM continued.\n");
         }
+        if (launch.contains(" ATOTO_FM_ADOPTED ")) {
+            result.append("- ATOTO FM already owned the source, so Radio+ adopted it without a playback request or media-key marker.\n");
+        }
         for (Problem problem : Problem.values()) {
             if (body.contains("PROBLEM " + problem.name() + "\n")) {
                 found = true; result.append("- ").append(problem.name()).append(": ").append(problem.nextCheck).append('\n');
@@ -210,6 +222,8 @@ final class SupportTestLog {
                 + "JUNSUN_KEYS_END a=marker completed, b=track released. "
                 + "Missing events alone cannot confirm a crash.\n"
                 + "ATOTO_KEYS_END a=marker completed, b=track released. ATOTO_FM_RETAINED means no repeat Play. "
+                + "ATOTO_FM_ADOPTED means an existing FM source was used without a playback request. "
+                + "ATOTO_PLAY_BEGIN/END bracket the factory requestPlayAudio call; a missing END points at that call. "
                 + "ATOTO_UI_5S confirms a main thread check five seconds after the first tuner state.\n"
                 + "SYU_TUNER a=type, b=live frequency (1), power on (27) or off (0). Not speaker output.\n"
                 + "SYU_FOCUS b=MCU Android focus result (1 granted, 0 refused, -1 unavailable). "

@@ -124,6 +124,9 @@ public final class RadioPlaybackService extends MediaBrowserService {
     private boolean stopAfterNwdPause;
     // Accessed by serialized tuner commands; pause/resume changes playbackEpoch.
     private volatile long activatedPlaybackEpoch = -1L;
+    // A5L has no mute getter. Remember only commands this process sent so a
+    // reopen after Pause does not adopt a tuner that Radio+ itself muted.
+    private volatile boolean radioMutedByRadioPlus;
     private volatile boolean uiTakeoverRequired;
     private volatile long routingClaimId;
     private volatile AudioTrack foregroundFmKeys;
@@ -911,6 +914,22 @@ public final class RadioPlaybackService extends MediaBrowserService {
             RadioPlaybackHealthReader.Snapshot health = readPlaybackHealth();
             if (!isCurrentPlayback(epoch, current)
                     || playbackRequestRevision != requestRevision) return;
+            boolean atoto = boundDetection != null && boundDetection.isAtotoA5L();
+            if (!radioMutedByRadioPlus && OemFocusInteropPolicy.shouldAdoptAtotoExistingFm(
+                    atoto, health.sourceKnown, health.hcnOwnsSource(),
+                    health.muteKnown, health.muted)) {
+                // The A5L has no mute getter, so the generic adoption branch
+                // below cannot match. Adopt the factory FM source as-is; do
+                // not queue another requestPlayAudio or a media-key marker.
+                oemRouteActive = true;
+                oemFocusState.markRouteRequested();
+                oemFocusState.markFocusResumed();
+                activatedPlaybackEpoch = epoch;
+                uiTakeoverRequired = false;
+                SupportTestLog.eventSync(SupportTestLog.Event.ATOTO_FM_ADOPTED, 0, 0);
+                Log.i(TAG, "ATOTO FM already owns the source; adopted without a playback request");
+                return;
+            }
             boolean v7 = isVerifiedV7(current);
             if (deviceStart && !v7) {
                 // Auto-start may wake idle SYU FM but cannot take over an external source.
@@ -1212,12 +1231,15 @@ public final class RadioPlaybackService extends MediaBrowserService {
             // before asking FMPlugService to unmute it through audio focus.
             RadioApiFactory.Detection device = boundDetection;
             boolean tracePlay = current instanceof LegacyHcnRadioApi && device != null && device.isJunsunV1ProC2024();
+            boolean atotoPlay = current instanceof LegacyHcnRadioApi && device != null && device.isAtotoA5L();
             if (tracePlay) SupportTestLog.event(SupportTestLog.Event.JUNSUN_PLAY_BEGIN);
+            if (atotoPlay) SupportTestLog.eventSync(SupportTestLog.Event.ATOTO_PLAY_BEGIN, 0, 0);
             oemRouteActive = current instanceof ConfirmedSourceRadio
                     ? ((ConfirmedSourceRadio) current).requestPlayAudio(
                             () -> isCurrentPlayback(epoch, current), explicitTakeover)
                     : current.requestPlayAudio();
             if (tracePlay) SupportTestLog.event(SupportTestLog.Event.JUNSUN_PLAY_END, oemRouteActive ? 1 : 0, 0);
+            if (atotoPlay) SupportTestLog.eventSync(SupportTestLog.Event.ATOTO_PLAY_END, oemRouteActive ? 1 : 0, 0);
             if (current instanceof NwdRadioApi && !oemRouteActive) {
                 throw new NwdRadioApi.CommandRejectedException("NWD source takeover is not available");
             }
@@ -1382,6 +1404,8 @@ public final class RadioPlaybackService extends MediaBrowserService {
         // The ZE service queues its analog route request. An Android audio track
         // could displace that route. Leave media-key ownership to the normal session.
         if (current instanceof ZeHcnRadioApi) return;
+        if (boundDetection != null
+                && !OemFocusInteropPolicy.shouldPulseRoutingKeys(boundDetection.isAtotoA5L())) return;
         boolean repair = reason != RoutingReason.PLAY;
         boolean startup = reason == RoutingReason.STARTUP;
         boolean foreground = reason == RoutingReason.UI_REOPEN || reason == RoutingReason.UI_PLAY;
@@ -1723,6 +1747,12 @@ public final class RadioPlaybackService extends MediaBrowserService {
     }
 
     private boolean setTunerMuted(boolean muted) {
+        boolean sent = applyTunerMute(muted);
+        if (sent) radioMutedByRadioPlus = muted;
+        return sent;
+    }
+
+    private boolean applyTunerMute(boolean muted) {
         IRadioServiceAPI current = radio;
         if (current == null) return false;
         if (current instanceof ReglinkRadioApi) return false;

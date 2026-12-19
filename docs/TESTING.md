@@ -110,6 +110,12 @@ whether the screen stays open. Listen for FM audio and watch for RDS updates
 on a known station. Switch stations, pause, resume and reopen Radio+.
 For the A5LTYB7T, share the results in [issue #16](https://github.com/edman01/radio-plus-open/issues/16).
 
+When the factory FM radio is already playing, the support log should show
+`ATOTO_FM_ADOPTED` and no `ATOTO_KEYS_START`. That means Radio+ read the
+existing source without queueing a playback request or a media-key marker.
+If the screen closes before those lines appear, include an ADB log and say
+whether the factory radio kept playing.
+
 ## DUDUOS FM checks
 
 For the [reported DUDUOS unit](https://www.reddit.com/r/Androidheadunits/comments/1ykti9c/comment/19u7lx2xexty9/),
