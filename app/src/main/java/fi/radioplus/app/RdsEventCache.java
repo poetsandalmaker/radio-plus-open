@@ -43,11 +43,19 @@ final class RdsEventCache {
         onFrequencyObserved(eventFrequency);
         String cleanValue = RadioMetadataReader.clean(value);
         if (event == EVENT_PS_MESSAGE) {
+            boolean wasEmpty = stationName.isEmpty();
             stationName = cleanValue;
             rdsAvailable = rdsAvailable || !stationName.isEmpty();
+            if (wasEmpty && !stationName.isEmpty()) {
+                SupportTestLog.event(SupportTestLog.Event.RDS_EVENT, event, eventFrequency);
+            }
         } else if (event == EVENT_RT_MESSAGE) {
+            boolean wasEmpty = radioText.value().isEmpty();
             radioText.accept(value);
             rdsAvailable = rdsAvailable || !radioText.value().isEmpty();
+            if (wasEmpty && !radioText.value().isEmpty()) {
+                SupportTestLog.event(SupportTestLog.Event.RDS_EVENT, event, eventFrequency);
+            }
         } else if (event == EVENT_RDS_STATE) {
             try {
                 rdsAvailable = (Integer.parseInt(cleanValue) & 4) != 0;

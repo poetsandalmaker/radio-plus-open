@@ -87,8 +87,16 @@ final class RadioMetadataReader {
 
     Metadata read() { return read(-1); }
 
+    /** Establishes the target station before a tune can deliver its first RDS string. */
+    void prepareFrequency(int frequency) {
+        if (listenerMode.usesCachedEvents() && frequency > 0) {
+            eventCache.onFrequencyObserved(frequency);
+        }
+    }
+
     synchronized Metadata read(int tunedFrequency) {
-        if (listenerMode.usesCachedEvents() && tunedFrequency > 0) {
+        boolean cached = listenerMode.usesCachedEvents();
+        if (cached && tunedFrequency > 0) {
             // Establish the station before the ROM can deliver its first string.
             eventCache.onFrequencyObserved(tunedFrequency);
         }
@@ -100,11 +108,21 @@ final class RadioMetadataReader {
             if (info == null) {
                 return null;
             }
-            int frequency = frequencyField.getInt(info);
-            eventCache.onFrequencyObserved(frequency);
+            int snapshotFrequency = frequencyField.getInt(info);
+            // The cached listener receives strings without a frequency. Keep them
+            // tied to the requested station even when getRadioInfo() lags behind
+            // getCurrentFreq() after a tune. A snapshot from another frequency
+            // must not clear the cache or label the requested station.
+            int frequency = snapshotFrequency;
+            if (cached && tunedFrequency > 0) {
+                frequency = tunedFrequency;
+            } else {
+                eventCache.onFrequencyObserved(snapshotFrequency);
+            }
+            boolean snapshotMatches = snapshotFrequency == frequency;
             String rdsState = fieldText(rdsStateField, info);
-            String snapshotStationName = fieldText(stationNameField, info);
-            String snapshotRadioText = fieldText(radioTextField, info);
+            String snapshotStationName = snapshotMatches ? fieldText(stationNameField, info) : "";
+            String snapshotRadioText = snapshotMatches ? fieldText(radioTextField, info) : "";
             String eventStationName = eventCache.stationName(frequency);
             String eventRadioText = eventCache.radioText(frequency);
             return new Metadata(
@@ -113,8 +131,8 @@ final class RadioMetadataReader {
                             ? snapshotStationName
                             : eventStationName,
                     HcnRadioText.displayCandidate(eventRadioText, snapshotRadioText),
-                    fieldText(programTypeField, info),
-                    rdsEnabled(rdsState) || eventCache.rdsAvailable(frequency)
+                    snapshotMatches ? fieldText(programTypeField, info) : "",
+                    (snapshotMatches && rdsEnabled(rdsState)) || eventCache.rdsAvailable(frequency)
             );
         } catch (ReflectiveOperationException | RuntimeException error) {
             logFailure("RDS-metatietojen lukeminen epäonnistui", error);

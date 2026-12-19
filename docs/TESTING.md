@@ -116,6 +116,14 @@ existing source without queueing a playback request or a media-key marker.
 If the screen closes before those lines appear, include an ADB log and say
 whether the factory radio kept playing.
 
+RDS names can take a few seconds after a station change. The 25-call A5L
+interface exposes names only for the tuned station, so a scan result list is
+frequency-only until each station is selected. Compare a missing name with
+the factory radio on the same frequency; if the factory app also shows no
+name, the station or signal is the limit. `RDS_EVENT` in the support log
+records that a PS or RT string arrived and for which frequency, without
+recording the text.
+
 ## DUDUOS FM checks
 
 For the [reported DUDUOS unit](https://www.reddit.com/r/Androidheadunits/comments/1ykti9c/comment/19u7lx2xexty9/),

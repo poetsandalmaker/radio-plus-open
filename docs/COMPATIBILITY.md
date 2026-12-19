@@ -152,7 +152,9 @@ Beta 16 changes how Radio+ starts playback and receives RDS updates after the
 The current build also adopts an already-playing factory FM source on the A5L
 without sending another `requestPlayAudio` or a media-key audio marker. The A5L
 has no mute getter, so this is the only safe way to avoid displacing the analog
-route and queueing the vendor command twice.
+route and queueing the vendor command twice. The 25-call interface exposes RDS
+only for the tuned station, so station names can take a few seconds and scan
+results remain frequency-only until a station is selected.
 [In-car checks](TESTING.md#atoto-a5l-checks) are still needed to confirm whether
 Radio+ stays open and plays FM on this unit.
 

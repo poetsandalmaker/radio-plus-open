@@ -672,6 +672,8 @@ final class RadioServiceClient {
                 guard++;
             }
             if (!mayTune.getAsBoolean()) return;
+            // Cached HCN listeners deliver the first PS before the next poll.
+            metadataReader.prepareFrequency(frequency);
             if (normalizeBand(currentBand) == normalizedTarget) {
                 remote.gotoFreq(frequency);
             } else if (!metadataReader.tuneToBand(normalizedTarget, frequency)) {

@@ -113,6 +113,34 @@ public final class AtotoA5lTest {
         assertEquals("", reader.read(100100).stationName);
     }
 
+    @Test public void preparedFrequencyKeepsTheFirstStringWhenTheSnapshotLags() {
+        Events events = listen();
+        // The user tunes to 100.1 MHz. The ROM delivers PS before the next poll,
+        // and getRadioInfo() still reports the previous 98.1 MHz snapshot.
+        reader.prepareFrequency(100100);
+        events.onEvent(38, "New FM");
+        RadioMetadataReader.Metadata metadata = reader.read(100100);
+        assertEquals(100100, metadata.frequency);
+        assertEquals("New FM", metadata.stationName);
+    }
+
+    @Test public void staleSnapshotDoesNotLabelThePreparedStation() {
+        Events events = listen();
+        player.info.mPSname = "Old FM";
+        reader.prepareFrequency(100100);
+        RadioMetadataReader.Metadata metadata = reader.read(100100);
+        assertEquals(100100, metadata.frequency);
+        assertEquals("", metadata.stationName);
+    }
+
+    @Test public void matchingSnapshotStillProvidesTheStationName() {
+        Events events = listen();
+        player.info.mPSname = "Snapshot FM";
+        RadioMetadataReader.Metadata metadata = reader.read(98100);
+        assertEquals(98100, metadata.frequency);
+        assertEquals("Snapshot FM", metadata.stationName);
+    }
+
     @Test public void tuningHelperDoesNotReplaceTheMetadataListener() {
         RadioMetadataReader tuning = new RadioMetadataReader(RadioMetadataReader.ListenerMode.TUNING_ONLY);
         tuning.configurePlayer(player, Player.class, Info.class, null, Events.class);
